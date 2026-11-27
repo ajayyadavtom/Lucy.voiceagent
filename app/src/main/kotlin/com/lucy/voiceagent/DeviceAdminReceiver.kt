@@ -1,6 +1,5 @@
 package com.lucy.voiceagent
 
-import android.app.admin.DeviceAdminReceiver
 import android.app.admin.DevicePolicyManager
 import android.content.ComponentName
 import android.content.Context
@@ -12,7 +11,7 @@ import timber.log.Timber
  * Requires the app to be set as device owner via adb:
  *   adb shell dpm set-device-owner com.lucy.voiceagent/.DeviceAdminReceiver
  */
-class DeviceAdminReceiver : DeviceAdminReceiver() {
+class DeviceAdminReceiver : android.app.admin.DeviceAdminReceiver() {
 
 	override fun onReceive(context: Context, intent: Intent) {
 		super.onReceive(context, intent)

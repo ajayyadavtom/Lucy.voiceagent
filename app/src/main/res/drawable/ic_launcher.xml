@@ -4,7 +4,25 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
+    <!-- Dark Navy Background -->
     <path
-        android:fillColor="#3DDC84"
+        android:fillColor="#0D0E15"
         android:pathData="M0,0h108v108h-108z" />
+    <!-- Outer Glow / Cyan Orbit -->
+    <path
+        android:fillColor="#00F2FE"
+        android:pathData="M54,20 C72.778,20 88,35.222 88,54 C88,72.778 72.778,88 54,88 C35.222,88 20,72.778 20,54 C20,35.222 35.222,20 54,20 Z"
+        android:fillAlpha="0.2" />
+    <!-- Mid Violet Orbit -->
+    <path
+        android:fillColor="#7F00FF"
+        android:pathData="M54,28 C68.359,28 80,39.641 80,54 C80,68.359 68.359,80 54,80 C39.641,80 28,68.359 28,54 C28,39.641 39.641,28 54,28 Z"
+        android:fillAlpha="0.5" />
+    <!-- Inner Cyan-Magenta Core Orb -->
+    <path
+        android:fillColor="#FF007F"
+        android:pathData="M54,36 C63.941,36 72,44.059 72,54 C72,63.941 63.941,72 54,72 C44.059,72 36,63.941 36,54 C36,44.059 44.059,36 54,36 Z" />
+    <path
+        android:fillColor="#00F2FE"
+        android:pathData="M54,44 C59.523,44 64,48.477 64,54 C64,59.523 59.523,64 54,64 C48.477,64 44,59.523 44,54 C44,48.477 48.477,44 54,44 Z" />
 </vector>

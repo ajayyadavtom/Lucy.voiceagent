@@ -20,8 +20,15 @@ local.properties
 
 # Models (large files, download on-demand)
 app/src/main/assets/vosk/model*.zip
+app/src/main/assets/vosk-model*
 app/src/main/assets/speaker/*.tflite
 app/src/main/assets/silero/*.tflite
+
+# Temporary IDE / build files
+.run/
+.vscode/
+app/*.conf
+app/*.olf
 
 # Sensitive keys
 *.key

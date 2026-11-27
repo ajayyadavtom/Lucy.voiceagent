@@ -1,56 +1,70 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
 	android:layout_width="match_parent"
 	android:layout_height="match_parent"
-	android:gravity="center"
-	android:orientation="vertical"
-	android:padding="24dp">
+	android:fillViewport="true">
 
-	<TextView
-		android:id="@+id/title"
-		android:layout_width="wrap_content"
-		android:layout_height="wrap_content"
-		android:text="Lucy Voice Agent"
-		android:textSize="28sp"
-		android:textStyle="bold"
-		android:layout_marginBottom="32dp" />
-
-	<TextView
-		android:id="@+id/status_text"
-		android:layout_width="wrap_content"
-		android:layout_height="wrap_content"
-		android:text="Status: Voice Agent Stopped"
-		android:textSize="16sp"
-		android:layout_marginBottom="48dp" />
-
-	<Button
-		android:id="@+id/start_button"
+	<LinearLayout
 		android:layout_width="match_parent"
 		android:layout_height="wrap_content"
-		android:text="Start Voice Agent"
-		android:layout_marginBottom="16dp" />
+		android:orientation="vertical"
+		android:padding="20dp"
+		android:gravity="center_horizontal">
 
-	<Button
-		android:id="@+id/stop_button"
-		android:layout_width="match_parent"
-		android:layout_height="wrap_content"
-		android:text="Stop Voice Agent"
-		android:enabled="false"
-		android:layout_marginBottom="16dp" />
+		<TextView
+			android:id="@+id/title"
+			android:layout_width="wrap_content"
+			android:layout_height="wrap_content"
+			android:text="Lucy Voice Agent"
+			android:textSize="24sp"
+			android:textStyle="bold"
+			android:layout_marginBottom="16dp" />
 
-	<Button
-		android:id="@+id/enroll_button"
-		android:layout_width="match_parent"
-		android:layout_height="wrap_content"
-		android:text="Enroll Speaker"
-		android:layout_marginBottom="32dp" />
+		<!-- Map Container for MapView or Fallback -->
+		<FrameLayout
+			android:id="@+id/map_container"
+			android:layout_width="match_parent"
+			android:layout_height="280dp"
+			android:layout_marginBottom="20dp"
+			android:background="#10000000" />
 
-	<TextView
-		android:id="@+id/info_text"
-		android:layout_width="wrap_content"
-		android:layout_height="wrap_content"
-		android:text="Tips:\n• Say 'Lucy open Spotify', 'Lucy open YouTube', 'Lucy open Settings'\n• Say 'Lucy play', 'Lucy pause', 'Lucy next', 'Lucy previous'\n• Device owner required for shutdown/reboot"
-		android:textSize="12sp"
-		android:gravity="center" />
+		<TextView
+			android:id="@+id/status_text"
+			android:layout_width="wrap_content"
+			android:layout_height="wrap_content"
+			android:text="Status: Voice Agent Stopped"
+			android:textSize="15sp"
+			android:layout_marginBottom="16dp" />
 
-</LinearLayout>
+		<Button
+			android:id="@+id/start_button"
+			android:layout_width="match_parent"
+			android:layout_height="wrap_content"
+			android:text="Start Voice Agent"
+			android:layout_marginBottom="12dp" />
+
+		<Button
+			android:id="@+id/stop_button"
+			android:layout_width="match_parent"
+			android:layout_height="wrap_content"
+			android:text="Stop Voice Agent"
+			android:enabled="false"
+			android:layout_marginBottom="12dp" />
+
+		<Button
+			android:id="@+id/enroll_button"
+			android:layout_width="match_parent"
+			android:layout_height="wrap_content"
+			android:text="Enroll Speaker"
+			android:layout_marginBottom="16dp" />
+
+		<TextView
+			android:id="@+id/info_text"
+			android:layout_width="wrap_content"
+			android:layout_height="wrap_content"
+			android:text="Tips:\n• Say 'Lucy open Spotify', 'Lucy open YouTube', 'Lucy open Settings'\n• Say 'Lucy play', 'Lucy pause', 'Lucy next', 'Lucy previous'\n• Device owner required for shutdown/reboot"
+			android:textSize="12sp"
+			android:gravity="center" />
+
+	</LinearLayout>
+</ScrollView>

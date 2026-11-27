@@ -21,6 +21,7 @@ pluginManagement {
 		google()
 		mavenCentral()
 		gradlePluginPortal()
+		maven { url = uri("https://maven.mappls.com/repository/mappls/") }
 	}
 }
 plugins {
@@ -34,6 +35,7 @@ dependencyResolutionManagement {
 		mavenCentral()
 		maven { url = uri("https://alphacephei.com/maven/") }
 		maven { url = uri("https://jcenter.bintray.com") }
+		maven { url = uri("https://maven.mappls.com/repository/mappls/") }
 	}
 }
 
