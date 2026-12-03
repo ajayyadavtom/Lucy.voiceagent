@@ -10,7 +10,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
-import org.json.JSONArray
 import org.json.JSONObject
 import timber.log.Timber
 import java.net.URLEncoder
@@ -152,14 +151,50 @@ object LiveWebEngine {
     }
 
     suspend fun fetchSilentWebAnswer(query: String): String = withContext(Dispatchers.IO) {
-        val encoded = URLEncoder.encode(query, "UTF-8")
-        val keywords = extractKeywords(query).ifBlank { query }
-        val encodedKeywords = URLEncoder.encode(keywords, "UTF-8")
         val userAgent = "LucyVoiceAgent/1.0 (Android)"
+        val lowerQuery = query.lowercase().trim()
+        val isWhoIs = lowerQuery.startsWith("who is") || lowerQuery.startsWith("who's")
 
-        // Step A: Wikipedia Full-Text Search Snippets
+        var searchQuery = lowerQuery
+            .replace("our prime minister", "current India prime minister")
+            .replace("our president", "current India president")
+            .replace("our cricket captain", "current India cricket captain")
+            .replace("our captain", "current India cricket captain")
+            .replace(Regex("^our\\s+"), "current India ")
+
+        if (isWhoIs && !searchQuery.contains("current")) {
+            searchQuery += " current"
+        }
+
+        val encodedSearch = URLEncoder.encode(searchQuery, "UTF-8")
+
+        // STEP 1 FOR "WHO IS": DuckDuckGo Lite India Region (kl=in-en) FIRST!
+        if (isWhoIs) {
+            try {
+                val liteUrl = "https://lite.duckduckgo.com/lite/?q=$encodedSearch&kl=in-en"
+                val req = Request.Builder()
+                    .url(liteUrl)
+                    .header("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36")
+                    .build()
+
+                client.newCall(req).execute().use { resp ->
+                    val body = resp.body?.string()
+                    if (resp.isSuccessful && !body.isNullOrBlank()) {
+                        val snippet = extractDuckDuckGoLiteSnippets(body)
+                        if (snippet.isNotBlank()) {
+                            val clean = cleanSnippet(snippet, lowerQuery)
+                            if (clean.isNotBlank()) return@withContext clean
+                        }
+                    }
+                }
+            } catch (e: Exception) {
+                Timber.e(e, "DDG Lite India search failed for Who Is query")
+            }
+        }
+
+        // STEP 2: Wikipedia Full-Text Search Snippets
         try {
-            val url = "https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=$encoded&srlimit=3&srprop=snippet&format=json&utf8=1"
+            val url = "https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=$encodedSearch&srlimit=3&srprop=snippet&format=json&utf8=1"
             val req = Request.Builder().url(url).header("User-Agent", userAgent).build()
             client.newCall(req).execute().use { resp ->
                 val body = resp.body?.string()
@@ -169,7 +204,7 @@ object LiveWebEngine {
                     if (search != null && search.length() > 0) {
                         val snippet = search.getJSONObject(0).optString("snippet", "")
                         if (snippet.isNotBlank()) {
-                            val clean = cleanSnippet(snippet)
+                            val clean = cleanSnippet(snippet, lowerQuery)
                             if (clean.isNotBlank()) return@withContext clean
                         }
                     }
@@ -179,9 +214,11 @@ object LiveWebEngine {
             Timber.e(e, "Wikipedia search API error")
         }
 
-        // Step B: Wikipedia Article Intro Extract
+        // STEP 3: Wikipedia Article Intro Extract & Infobox Inspect
         try {
-            val url = "https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=$encodedKeywords&gsrlimit=1&prop=extracts&exintro=1&explaintext=1&exsentences=2&format=json"
+            val keywords = extractKeywords(searchQuery).ifBlank { searchQuery }
+            val encodedKeywords = URLEncoder.encode(keywords, "UTF-8")
+            val url = "https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=$encodedKeywords&gsrlimit=1&prop=extracts|revisions&exintro=1&explaintext=1&exsentences=2&rvprop=content&rvsection=0&format=json"
             val req = Request.Builder().url(url).header("User-Agent", userAgent).build()
             client.newCall(req).execute().use { resp ->
                 val body = resp.body?.string()
@@ -193,9 +230,20 @@ object LiveWebEngine {
                         if (keys.hasNext()) {
                             val pageId = keys.next()
                             val page = pages.optJSONObject(pageId)
+
+                            val revisions = page?.optJSONArray("revisions")
+                            if (revisions != null && revisions.length() > 0) {
+                                val content = revisions.getJSONObject(0).optString("*", "")
+                                val incumbentMatch = Regex("(?:incumbent|captain|leader|prime_minister|president)\\s*=\\s*\\[\\[([^\\]|]+)", RegexOption.IGNORE_CASE).find(content)
+                                if (incumbentMatch != null) {
+                                    val name = incumbentMatch.groupValues[1]
+                                    return@withContext "The current $searchQuery is $name."
+                                }
+                            }
+
                             val extract = page?.optString("extract", "") ?: ""
-                            if (extract.isNotBlank()) {
-                                val clean = cleanSnippet(extract)
+                            if (extract.isNotBlank() && !extract.contains("refer to:", ignoreCase = true)) {
+                                val clean = cleanSnippet(extract, lowerQuery)
                                 if (clean.isNotBlank()) return@withContext clean
                             }
                         }
@@ -206,41 +254,32 @@ object LiveWebEngine {
             Timber.e(e, "Wikipedia extracts API error")
         }
 
-        // Step C: DuckDuckGo Instant Answer API
+        // STEP 4: DuckDuckGo Instant Answer API
         try {
-            val url = "https://api.duckduckgo.com/?q=$encoded&format=json&no_html=1&skip_disambig=1"
+            val url = "https://api.duckduckgo.com/?q=$encodedSearch&format=json&no_html=1&skip_disambig=1"
             val req = Request.Builder().url(url).header("User-Agent", userAgent).build()
             client.newCall(req).execute().use { resp ->
                 val body = resp.body?.string()
                 if (resp.isSuccessful && !body.isNullOrBlank()) {
                     val json = JSONObject(body)
                     val abstractText = json.optString("AbstractText", "")
-                    if (abstractText.isNotBlank()) return@withContext cleanSnippet(abstractText)
+                    if (abstractText.isNotBlank()) return@withContext cleanSnippet(abstractText, lowerQuery)
                     val answer = json.optString("Answer", "")
-                    if (answer.isNotBlank()) return@withContext cleanSnippet(answer)
+                    if (answer.isNotBlank()) return@withContext cleanSnippet(answer, lowerQuery)
                     val definition = json.optString("Definition", "")
-                    if (definition.isNotBlank()) return@withContext cleanSnippet(definition)
-                    val topics = json.optJSONArray("RelatedTopics")
-                    if (topics != null && topics.length() > 0) {
-                        val firstTopicText = topics.optJSONObject(0)?.optString("Text", "") ?: ""
-                        if (firstTopicText.isNotBlank()) return@withContext cleanSnippet(firstTopicText)
-                    }
+                    if (definition.isNotBlank()) return@withContext cleanSnippet(definition, lowerQuery)
                 }
             }
         } catch (e: Exception) {
             Timber.e(e, "DuckDuckGo API exception")
         }
 
-        // Step D: DuckDuckGo Lite HTML Scraper
+        // STEP 5: DuckDuckGo Lite HTML Scraper (kl=in-en)
         try {
-            val liteUrl = "https://lite.duckduckgo.com/lite/"
-            val formBody = okhttp3.FormBody.Builder()
-                .add("q", query)
-                .build()
+            val liteUrl = "https://lite.duckduckgo.com/lite/?q=$encodedSearch&kl=in-en"
             val req = Request.Builder()
                 .url(liteUrl)
-                .post(formBody)
-                .header("User-Agent", userAgent)
+                .header("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36")
                 .build()
 
             client.newCall(req).execute().use { resp ->
@@ -248,7 +287,7 @@ object LiveWebEngine {
                 if (resp.isSuccessful && !body.isNullOrBlank()) {
                     val snippet = extractDuckDuckGoLiteSnippets(body)
                     if (snippet.isNotBlank()) {
-                        return@withContext cleanSnippet(snippet)
+                        return@withContext cleanSnippet(snippet, lowerQuery)
                     }
                 }
             }
@@ -280,8 +319,8 @@ object LiveWebEngine {
         return snippets.joinToString(" ")
     }
 
-    private fun cleanSnippet(text: String): String {
-        val unescaped = text.replace("&amp;", "&")
+    private fun cleanSnippet(text: String, originalQuery: String = ""): String {
+        var unescaped = text.replace("&amp;", "&")
             .replace("&quot;", "\"")
             .replace("&#39;", "'")
             .replace("&lt;", "<")
@@ -289,6 +328,11 @@ object LiveWebEngine {
             .replace(Regex("https?://\\S+"), "")
             .replace(Regex("<span[^>]*>|</span>"), "")
             .replace(Regex("\\[\\d+\\]"), "")
+
+        if (!originalQuery.contains("movie") && !originalQuery.contains("film")) {
+            unescaped = unescaped.replace(Regex("\\((?:\\d{4}\\s+)?(?:film|movie|series|album|song)\\)", RegexOption.IGNORE_CASE), "")
+        }
+
         val cleaned = unescaped.replace(Regex("[*#_`~]"), "").replace(Regex("\\s+"), " ").trim()
         if (cleaned.length > 250) {
             val cut = cleaned.take(250)

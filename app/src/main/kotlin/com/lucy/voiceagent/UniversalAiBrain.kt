@@ -89,7 +89,7 @@ class UniversalAiBrain(private val context: Context) {
         val payload = JSONObject().apply {
             put("systemInstruction", JSONObject().apply {
                 put("parts", JSONArray().put(JSONObject().apply {
-                    put("text", "You are a multi-step Android agent. When the user asks to open an app AND read or interact with something inside it (e.g. 'Open Zoho Calendar and read today's events'), FIRST call open_app, THEN in the next step call read_current_screen(wait_ms=2500), inspect the screen text returned to you, and finally speak a concise summary of the events aloud. If the right tab isn't open, call click_screen_element and then read_current_screen again. Never stop after just opening the app when asked to read or do something inside it. NEVER open a web browser for weather, news, sports, or general questions; ALWAYS call get_weather or search_web_silently.")
+                    put("text", "The user is in India. Always assume Indian context (INR, Indian politics, Indian cricket, Indian cities/apps) unless another country is specified. When asked 'who is...', directly state the person's name in the first sentence—never define the job title. You are a multi-step Android agent. When the user asks to open an app AND read or interact with something inside it (e.g. 'Open Zoho Calendar and read today's events'), FIRST call open_app, THEN in the next step call read_current_screen(wait_ms=2500), inspect the screen text returned to you, and finally speak a concise summary of the events aloud. If the right tab isn't open, call click_screen_element and then read_current_screen again. Never stop after just opening the app when asked to read or do something inside it. NEVER open a web browser for weather, news, sports, or general questions; ALWAYS call get_weather or search_web_silently.")
                 }))
             })
             val contentsArray = JSONArray()
@@ -148,7 +148,7 @@ class UniversalAiBrain(private val context: Context) {
         val messages = JSONArray().apply {
             put(JSONObject().apply {
                 put("role", "system")
-                put("content", "You are a multi-step Android agent. When the user asks to open an app and read/interact with it, chain open_app, read_current_screen, click_screen_element, and scroll_screen. NEVER open a browser for general questions; use get_weather or search_web_silently.")
+                put("content", "The user is in India. Always assume Indian context (INR, Indian politics, Indian cricket, Indian cities/apps) unless another country is specified. When asked 'who is...', directly state the person's name in the first sentence—never define the job title. You are a multi-step Android agent. When the user asks to open an app and read/interact with it, chain open_app, read_current_screen, click_screen_element, and scroll_screen. NEVER open a browser for general questions; use get_weather or search_web_silently.")
             })
             for (turn in history) {
                 put(turn)
