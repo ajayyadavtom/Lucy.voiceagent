@@ -58,11 +58,7 @@ class FloatingBubbleService : Service() {
 		windowManager = getSystemService(WINDOW_SERVICE) as WindowManager
 		bubbleView = LayoutInflater.from(this).inflate(R.layout.floating_bubble_layout, null)
 
-		val type = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-			WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
-		} else {
-			WindowManager.LayoutParams.TYPE_PHONE
-		}
+		val type = WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
 
 		params = WindowManager.LayoutParams(
 			WindowManager.LayoutParams.WRAP_CONTENT,

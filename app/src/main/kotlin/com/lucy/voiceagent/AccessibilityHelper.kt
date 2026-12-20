@@ -1,6 +1,8 @@
 package com.lucy.voiceagent
 
 import android.accessibilityservice.AccessibilityService
+import android.accessibilityservice.GestureDescription
+import android.graphics.Path
 import android.view.accessibility.AccessibilityEvent
 import timber.log.Timber
 
@@ -24,9 +26,9 @@ class AccessibilityHelper : AccessibilityService() {
 	 * Simulate a tap at coordinates (x, y).
 	 */
 	fun tap(x: Int, y: Int) {
-		val gesture = android.accessibilityservice.GestureDescription.Builder()
+		val gesture = GestureDescription.Builder()
 			.addStroke(
-				android.accessibilityservice.GestureDescription.StrokeDescription(
+				GestureDescription.StrokeDescription(
 					getPath(x, y, x, y),
 					0,
 					50
@@ -42,9 +44,9 @@ class AccessibilityHelper : AccessibilityService() {
 	 * Simulate a swipe from (x1, y1) to (x2, y2).
 	 */
 	fun swipe(x1: Int, y1: Int, x2: Int, y2: Int, duration: Long = 100) {
-		val gesture = android.accessibilityservice.GestureDescription.Builder()
+		val gesture = GestureDescription.Builder()
 			.addStroke(
-				android.accessibilityservice.GestureDescription.StrokeDescription(
+				GestureDescription.StrokeDescription(
 					getPath(x1, y1, x2, y2),
 					0,
 					duration
@@ -60,9 +62,9 @@ class AccessibilityHelper : AccessibilityService() {
 	 * Simulate a long press at (x, y).
 	 */
 	fun longPress(x: Int, y: Int, duration: Long = 500) {
-		val gesture = android.accessibilityservice.GestureDescription.Builder()
+		val gesture = GestureDescription.Builder()
 			.addStroke(
-				android.accessibilityservice.GestureDescription.StrokeDescription(
+				GestureDescription.StrokeDescription(
 					getPath(x, y, x, y),
 					0,
 					duration
@@ -77,8 +79,8 @@ class AccessibilityHelper : AccessibilityService() {
 	/**
 	 * Helper to create a path for gesture.
 	 */
-	private fun getPath(x1: Int, y1: Int, x2: Int, y2: Int): android.graphics.Path {
-		val path = android.graphics.Path()
+	private fun getPath(x1: Int, y1: Int, x2: Int, y2: Int): Path {
+		val path = Path()
 		path.moveTo(x1.toFloat(), y1.toFloat())
 		path.lineTo(x2.toFloat(), y2.toFloat())
 		return path

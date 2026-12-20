@@ -2,7 +2,6 @@ package com.lucy.voiceagent
 
 import android.accessibilityservice.AccessibilityButtonController
 import android.accessibilityservice.AccessibilityService
-import android.os.Build
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import kotlinx.coroutines.CoroutineScope
@@ -12,6 +11,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
+import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * AutomationAccessibilityService: Fast, non-blocking accessibility service with strict
@@ -33,20 +33,18 @@ class AutomationAccessibilityService : AccessibilityService() {
         instance = this
         Timber.i("AutomationAccessibilityService connected")
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            try {
-                accessibilityButtonController.registerAccessibilityButtonCallback(
-                    object : AccessibilityButtonController.AccessibilityButtonCallback() {
-                        override fun onClicked(controller: AccessibilityButtonController?) {
-                            super.onClicked(controller)
-                            Timber.i("Accessibility Shortcut Button Clicked -> Launching VoiceTriggerActivity")
-                            VoiceTriggerActivity.launch(this@AutomationAccessibilityService)
-                        }
+        try {
+            accessibilityButtonController.registerAccessibilityButtonCallback(
+                object : AccessibilityButtonController.AccessibilityButtonCallback() {
+                    override fun onClicked(controller: AccessibilityButtonController) {
+                        super.onClicked(controller)
+                        Timber.i("Accessibility Shortcut Button Clicked -> Launching VoiceTriggerActivity")
+                        VoiceTriggerActivity.launch(this@AutomationAccessibilityService)
                     }
-                )
-            } catch (e: Exception) {
-                Timber.e(e, "Error registering accessibility button callback")
-            }
+                },
+            )
+        } catch (e: Exception) {
+            Timber.e(e, "Error registering accessibility button callback")
         }
     }
 
@@ -74,7 +72,7 @@ class AutomationAccessibilityService : AccessibilityService() {
             val timeoutMs = 5000L
 
             try {
-                while (System.currentTimeMillis() - startTime < timeoutMs && isWhatsAppAutomationPending) {
+                while (((System.currentTimeMillis() - startTime) < timeoutMs) && isWhatsAppAutomationPending) {
                     val clicked = withContext(Dispatchers.IO) {
                         tryClickWhatsAppSendButton()
                     }
@@ -82,7 +80,7 @@ class AutomationAccessibilityService : AccessibilityService() {
                         Timber.i("WhatsApp Send button clicked successfully for %s", contactName)
                         break
                     }
-                    delay(300L)
+                    delay(300.milliseconds)
                 }
             } finally {
                 isWhatsAppAutomationPending = false
@@ -159,7 +157,7 @@ class AutomationAccessibilityService : AccessibilityService() {
         val isClickable = node.isClickable
 
         val line = when {
-            text.isNotBlank() && desc.isNotBlank() && text != desc -> "$text ($desc)"
+            (text.isNotBlank() && desc.isNotBlank() && (text != desc)) -> "$text ($desc)"
             text.isNotBlank() -> text
             desc.isNotBlank() -> desc
             else -> ""
@@ -218,7 +216,8 @@ class AutomationAccessibilityService : AccessibilityService() {
     private fun searchAndClickFirstVideoNode(node: AccessibilityNodeInfo): Boolean {
         val viewId = node.viewIdResourceName ?: ""
         val text = node.text?.toString() ?: ""
-        if (node.isClickable && (viewId.contains("title") || viewId.contains("thumbnail") || text.length > 5)) {
+        val isVideoElement = viewId.contains("title") || viewId.contains("thumbnail") || (text.length > 5)
+        if (node.isClickable && isVideoElement) {
             node.performAction(AccessibilityNodeInfo.ACTION_CLICK)
             return true
         }

@@ -16,6 +16,7 @@ import android.os.Build
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
+import android.provider.Settings
 import android.util.Log
 import android.widget.Toast
 import androidx.core.app.NotificationCompat
@@ -39,6 +40,7 @@ class WakeWordService : Service() {
         const val NOTIFICATION_ID = 6001
         private const val CHANNEL_ID = "lucy_wake_word_channel"
         const val ACTION_TOGGLE_PAUSE = "com.lucy.voiceagent.TOGGLE_PAUSE"
+        const val ACTION_TOGGLE_ACCESSIBILITY = "com.lucy.voiceagent.TOGGLE_ACCESSIBILITY"
 
         @Volatile
         var isServiceRunning = false
@@ -226,6 +228,52 @@ class WakeWordService : Service() {
             return START_STICKY
         }
 
+        if (intent?.action == ACTION_TOGGLE_ACCESSIBILITY) {
+            val currentlyOn = isAccessibilityEnabled()
+            if (currentlyOn) {
+                var disabledViaSecureSettings = false
+                try {
+                    Settings.Secure.putString(contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES, "")
+                    disabledViaSecureSettings = true
+                } catch (_: SecurityException) {
+                    Timber.w("WRITE_SECURE_SETTINGS not granted, attempting disableSelf()")
+                }
+
+                if (!disabledViaSecureSettings) {
+                    try {
+                        AutomationAccessibilityService.instance?.disableSelf()
+                    } catch (e: Exception) {
+                        Timber.e(e, "Error calling disableSelf()")
+                    }
+                }
+                Toast.makeText(this, "Accessibility OFF — Safe for UPI Payments", Toast.LENGTH_SHORT).show()
+            } else {
+                var enabledViaSecureSettings = false
+                val serviceName = "$packageName/${AutomationAccessibilityService::class.java.canonicalName}"
+                try {
+                    val current = Settings.Secure.getString(contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES) ?: ""
+                    val updated = if (current.isBlank()) serviceName else "$current:$serviceName"
+                    Settings.Secure.putString(contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES, updated)
+                    Settings.Secure.putInt(contentResolver, Settings.Secure.ACCESSIBILITY_ENABLED, 1)
+                    enabledViaSecureSettings = true
+                } catch (_: SecurityException) {
+                    Timber.w("WRITE_SECURE_SETTINGS not granted for re-enabling accessibility")
+                }
+
+                if (enabledViaSecureSettings) {
+                    Toast.makeText(this, "Lucy Accessibility ON", Toast.LENGTH_SHORT).show()
+                } else {
+                    Toast.makeText(this, "Enable Lucy Accessibility in Settings", Toast.LENGTH_LONG).show()
+                    val settingsIntent = Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).apply {
+                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    }
+                    startActivity(settingsIntent)
+                }
+            }
+            updateNotificationStatus(if (isManualPaused) "Hands-Free Paused (Tap Resume)" else "Listening silently for 'Hey Lucy'...")
+            return START_STICKY
+        }
+
         try {
             createNotificationChannel()
             val notification = createNotification(if (isManualPaused) "Hands-Free Paused (Tap Resume)" else "Listening silently for 'Hey Lucy'...")
@@ -264,6 +312,12 @@ class WakeWordService : Service() {
         } catch (e: Exception) {
             false
         }
+    }
+
+    private fun isAccessibilityEnabled(): Boolean {
+        val expectedService = "$packageName/${AutomationAccessibilityService::class.java.canonicalName}"
+        val enabledServices = Settings.Secure.getString(contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES) ?: ""
+        return enabledServices.contains(expectedService) || AutomationAccessibilityService.instance != null
     }
 
     private fun checkMonitoringState() {
@@ -320,8 +374,20 @@ class WakeWordService : Service() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
+        val accessIntent = Intent(this, WakeWordService::class.java).apply {
+            action = ACTION_TOGGLE_ACCESSIBILITY
+        }
+        val accessPendingIntent = PendingIntent.getService(
+            this, 2, accessIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+
         val actionTitle = if (isManualPaused) "Resume" else "Pause"
         val actionIcon = if (isManualPaused) android.R.drawable.ic_media_play else android.R.drawable.ic_media_pause
+
+        val isAccessOn = isAccessibilityEnabled()
+        val accessTitle = if (isAccessOn) "UPI Pay (Off)" else "Restore Access"
+        val accessIcon = if (isAccessOn) android.R.drawable.ic_lock_power_off else android.R.drawable.ic_menu_edit
 
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setContentTitle("Lucy Hands-Free Active")
@@ -331,6 +397,7 @@ class WakeWordService : Service() {
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .addAction(actionIcon, actionTitle, pausePendingIntent)
+            .addAction(accessIcon, accessTitle, accessPendingIntent)
             .build()
     }
 

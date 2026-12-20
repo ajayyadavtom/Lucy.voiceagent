@@ -39,5 +39,5 @@ dependencyResolutionManagement {
 	}
 }
 
-rootProject.name = "Lucy.voiceagent"
+rootProject.name = "Lucy Voice Agent"
 include(":app")

@@ -308,6 +308,36 @@ fun LucyDashboardScreen(
                 ) {
                     Text(text = "Test Bottom Dome", color = Color(0xFF00F2FE), fontWeight = FontWeight.Bold)
                 }
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                androidx.compose.material3.OutlinedButton(
+                    onClick = {
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                            try {
+                                val statusBarManager = context.getSystemService(android.app.StatusBarManager::class.java)
+                                statusBarManager?.requestAddTileService(
+                                    android.content.ComponentName(context, PaymentModeTileService::class.java),
+                                    "Lucy Pay Mode",
+                                    android.graphics.drawable.Icon.createWithResource(context, R.drawable.ic_launcher),
+                                    context.mainExecutor
+                                ) { resultCode ->
+                                    Timber.d("requestAddTileService result: $resultCode")
+                                }
+                            } catch (e: Exception) {
+                                Timber.e(e, "Error requesting Quick Settings tile add")
+                                Toast.makeText(context, "Add 'Lucy Pay Mode' from Quick Settings edit menu", Toast.LENGTH_LONG).show()
+                            }
+                        } else {
+                            Toast.makeText(context, "Add 'Lucy Pay Mode' from Quick Settings edit menu", Toast.LENGTH_LONG).show()
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(12.dp),
+                    border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFE087FF))
+                ) {
+                    Text(text = "Add Pay Mode Tile to Quick Settings", color = Color(0xFFE087FF), fontWeight = FontWeight.Bold)
+                }
             }
         }
 
